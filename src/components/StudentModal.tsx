@@ -119,13 +119,13 @@ export const StudentModal: React.FC<StudentModalProps> = ({
             </div>
             <div>
               <label className="block text-xs font-semibold text-slate-700 mb-1">
-                NIS (Opsional)
+                NISN (Opsional)
               </label>
               <input
                 type="text"
                 value={nis}
                 onChange={(e) => setNis(e.target.value)}
-                placeholder="QA-2026-001"
+                placeholder="0012345678"
                 className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 outline-none text-sm"
               />
             </div>
@@ -134,13 +134,13 @@ export const StudentModal: React.FC<StudentModalProps> = ({
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="block text-xs font-semibold text-slate-700 mb-1">
-                Sapaan Wali Murid
+                Nama Wali Murid
               </label>
               <input
                 type="text"
                 value={parentName}
                 onChange={(e) => setParentName(e.target.value)}
-                placeholder="Ayah/Bunda Ahmad"
+                placeholder="Bapak Hendra / Ibu Siti"
                 className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 outline-none text-sm"
                 required
               />

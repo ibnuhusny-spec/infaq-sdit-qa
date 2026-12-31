@@ -10,6 +10,32 @@ export const REMINDER_TEMPLATE_LABELS: Record<ReminderTemplateType, string> = {
   konfirmasi_transfer: 'Konfirmasi Jika Sudah Transfer',
 };
 
+const HONORIFIC_PREFIXES = [
+  'bapak',
+  'ibu',
+  'bpk',
+  'bp.',
+  'ayah',
+  'bunda',
+  'umi',
+  'abi',
+  'ustadz',
+  'ustadzah',
+  'h.',
+  'hj.',
+  'dr.',
+];
+
+export function formatParentSalutation(parentName: string): string {
+  const trimmed = parentName.trim();
+  if (!trimmed) return 'Bapak/Ibu Wali Murid';
+  const lower = trimmed.toLowerCase();
+  const hasPrefix = HONORIFIC_PREFIXES.some(
+    (prefix) => lower === prefix || lower.startsWith(`${prefix} `) || lower.startsWith(`${prefix}/`)
+  );
+  return hasPrefix ? trimmed : `Bapak/Ibu ${trimmed}`;
+}
+
 export function buildReminderMessage(
   student: Student,
   billingMonth: string,
@@ -18,15 +44,16 @@ export function buildReminderMessage(
 ): string {
   const monthLabel = formatMonthLabel(billingMonth);
   const amountLabel = formatRupiah(remainingAmount);
+  const parentSalutation = formatParentSalutation(student.parent_name);
 
   if (templateType === 'awal_bulan') {
     return `${WA_GREETING_PREFIX}
 
-Semoga ${student.parent_name} beserta keluarga senantiasa dalam keadaan sehat, penuh keberkahan, dan dalam lindungan Allah Subhānahu wa Ta'ālā.
+Semoga ${parentSalutation} beserta keluarga senantiasa dalam keadaan sehat, penuh keberkahan, dan dalam lindungan Allah Subhānahu wa Ta'ālā.
 
 Dengan penuh hormat, kami dari bagian Keuangan SDIT Qurratu A'yun izin menyampaikan informasi Infaq Bulanan ananda *${student.name}* (Kelas ${student.class_name}) untuk bulan *${monthLabel}* sebesar *${amountLabel}*.
 
-Apabila ${student.parent_name} sudah menunaikannya, mohon berkenan mengirimkan bukti transfer agar dapat segera kami catat dan terbitkan kuitansinya. Jika ada hal yang ingin dikomunikasikan, silakan menghubungi kami dengan nyaman.
+Apabila ${parentSalutation} sudah menunaikannya, mohon berkenan mengirimkan bukti transfer agar dapat segera kami catat dan terbitkan kuitansinya. Jika ada hal yang ingin dikomunikasikan, silakan menghubungi kami dengan nyaman.
 
 Jazākumullāhu khairan katsīran atas perhatian dan kerja samanya.
 Wassalāmu'alaikum Warahmatullāhi Wabarakātuh.`;
@@ -35,11 +62,11 @@ Wassalāmu'alaikum Warahmatullāhi Wabarakātuh.`;
   if (templateType === 'konfirmasi_transfer') {
     return `${WA_GREETING_PREFIX}
 
-Semoga ${student.parent_name} sekeluarga selalu dalam lindungan dan rahmat Allah Subhānahu wa Ta'ālā.
+Semoga ${parentSalutation} sekeluarga selalu dalam lindungan dan rahmat Allah Subhānahu wa Ta'ālā.
 
 Izin mengonfirmasi terkait Infaq Bulanan ananda *${student.name}* (Kelas ${student.class_name}) bulan *${monthLabel}* sebesar *${amountLabel}*. Saat ini pada pencatatan kami statusnya belum terkonfirmasi.
 
-Barangkali ${student.parent_name} sudah melakukan transfer namun belum sempat mengirimkan bukti atau lupa mencantumkan nama ananda di berita transfer, mohon berkenan menginformasikan kepada kami agar dapat kami cocokkan dengan mutasi rekening sekolah.
+Barangkali ${parentSalutation} sudah melakukan transfer namun belum sempat mengirimkan bukti atau lupa mencantumkan nama ananda di berita transfer, mohon berkenan menginformasikan kepada kami agar dapat kami cocokkan dengan mutasi rekening sekolah.
 
 Jazākumullāhu khairan katsīran.
 Wassalāmu'alaikum Warahmatullāhi Wabarakātuh.`;
@@ -48,7 +75,7 @@ Wassalāmu'alaikum Warahmatullāhi Wabarakātuh.`;
   // Default: pengingat_halus
   return `${WA_GREETING_PREFIX}
 
-Semoga ${student.parent_name} beserta keluarga senantiasa diberikan kesehatan, kelancaran rezeki, dan keberkahan oleh Allah Subhānahu wa Ta'ālā.
+Semoga ${parentSalutation} beserta keluarga senantiasa diberikan kesehatan, kelancaran rezeki, dan keberkahan oleh Allah Subhānahu wa Ta'ālā.
 
 Izin menyampaikan pengingat rutin dengan penuh hormat terkait Infaq Bulanan ananda *${student.name}* (Kelas ${student.class_name}) untuk bulan *${monthLabel}* sebesar *${amountLabel}*.
 
@@ -70,6 +97,7 @@ export function buildReceiptMessage(
   const statusText = isFullyPaid
     ? 'LUNAS'
     : `Cicilan / Sebagian (Sisa ${formatRupiah(remaining)})`;
+  const parentSalutation = formatParentSalutation(student.parent_name);
 
   return `${WA_GREETING_PREFIX}
 
@@ -84,7 +112,7 @@ Alhamdulillāh, telah kami terima amanah Infaq Bulanan SDIT Qurratu A'yun dengan
 • No. Kuitansi : ${payment.receipt_no}
 • Status : *${statusText}*
 
-Jazākumullāhu khairan katsīran kepada ${student.parent_name}. Semoga menjadi amal jariyah, membawa keberkahan bagi keluarga, serta menjadikan ananda anak yang sholeh/sholehah dan qurrata a'yun. Āmīn.
+Jazākumullāhu khairan katsīran kepada ${parentSalutation}. Semoga menjadi amal jariyah, membawa keberkahan bagi keluarga, serta menjadikan ananda anak yang sholeh/sholehah dan qurrata a'yun. Āmīn.
 
 Wassalāmu'alaikum Warahmatullāhi Wabarakātuh.`;
 }

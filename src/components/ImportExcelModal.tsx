@@ -66,8 +66,8 @@ export const ImportExcelModal: React.FC<ImportExcelModalProps> = ({
       {
         'Nama Siswa': 'Ahmad Fauzan',
         Kelas: '1A',
-        NIS: 'QA-2026-001',
-        'Wali Murid': 'Ayah/Bunda Ahmad',
+        NISN: '0151234567',
+        'Wali Murid': 'Bapak Hendra',
         'No WA': '081234567890',
         'Nominal Infaq': 350000,
         Kategori: 'Reguler',
@@ -76,8 +76,8 @@ export const ImportExcelModal: React.FC<ImportExcelModalProps> = ({
       {
         'Nama Siswa': 'Aisyah Humaira',
         Kelas: '1A',
-        NIS: 'QA-2026-002',
-        'Wali Murid': 'Bunda Aisyah',
+        NISN: '0159876543',
+        'Wali Murid': 'Ibu Siti Aminah',
         'No WA': '081298765432',
         'Nominal Infaq': 250000,
         Kategori: 'Subsidi Silang',
