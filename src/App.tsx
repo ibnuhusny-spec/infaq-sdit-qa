@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Session } from '@supabase/supabase-js';
 import {
   AlertCircle,
   CheckCircle2,
@@ -12,6 +13,7 @@ import {
   FileText,
   History,
   LayoutDashboard,
+  LogOut,
   MessageCircle,
   Plus,
   Search,
@@ -33,7 +35,11 @@ import {
   formatRupiah,
   getCurrentBillingMonth,
 } from './lib/format';
-import { infaqService } from './lib/supabase';
+import {
+  getSupabaseClient,
+  infaqService,
+  isSupabaseConfigured,
+} from './lib/supabase';
 import { PaymentModal } from './components/PaymentModal';
 import { ReceiptModal } from './components/ReceiptModal';
 import { ReminderModal } from './components/ReminderModal';
@@ -41,6 +47,8 @@ import { StudentModal } from './components/StudentModal';
 import { SettingsModal } from './components/SettingsModal';
 import { ImportExcelModal } from './components/ImportExcelModal';
 import { SchoolLogo } from './components/SchoolLogo';
+import { AuthScreen } from './components/AuthScreen';
+import { ResetPasswordModal } from './components/ResetPasswordModal';
 
 type TabKey = 'kontrol' | 'siswa' | 'riwayat';
 type StatusFilter = 'all' | PaymentStatus;
@@ -77,6 +85,35 @@ export function App() {
   const [editingStudent, setEditingStudent] = useState<Student | null | undefined>(undefined);
   const [showImportExcel, setShowImportExcel] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
+
+  // Auth state
+  const [authChecked, setAuthChecked] = useState(false);
+  const [authSession, setAuthSession] = useState<Session | null>(null);
+  const [showPasswordRecovery, setShowPasswordRecovery] = useState(false);
+
+  useEffect(() => {
+    const client = getSupabaseClient();
+    if (!client) {
+      setAuthChecked(true);
+      return;
+    }
+
+    client.auth.getSession().then(({ data }) => {
+      setAuthSession(data.session);
+      setAuthChecked(true);
+    });
+
+    const {
+      data: { subscription },
+    } = client.auth.onAuthStateChange((event, session) => {
+      setAuthSession(session);
+      if (event === 'PASSWORD_RECOVERY') {
+        setShowPasswordRecovery(true);
+      }
+    });
+
+    return () => subscription.unsubscribe();
+  }, []);
 
   const loadData = useCallback(async () => {
     setLoading(true);
@@ -271,6 +308,29 @@ export function App() {
     URL.revokeObjectURL(url);
   };
 
+  const handleLogout = async () => {
+    if (!confirm('Keluar dari akun Admin?')) return;
+    const client = getSupabaseClient();
+    if (client) {
+      await client.auth.signOut();
+      setAuthSession(null);
+    }
+  };
+
+  const supabaseEnabled = isSupabaseConfigured();
+
+  if (!authChecked) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-slate-50 text-xs text-slate-500">
+        Memeriksa sesi admin...
+      </div>
+    );
+  }
+
+  if (supabaseEnabled && !authSession) {
+    return <AuthScreen onSuccess={loadData} />;
+  }
+
   return (
     <div className="min-h-screen bg-slate-50 pb-24 max-w-lg mx-auto shadow-xl shadow-slate-200/60 bg-white sm:my-0">
       {/* Header */}
@@ -308,6 +368,16 @@ export function App() {
             >
               <Settings className="w-4 h-4" />
             </button>
+            {supabaseEnabled && authSession && (
+              <button
+                onClick={handleLogout}
+                className="p-2 rounded-full bg-white/10 hover:bg-rose-500/80 transition"
+                aria-label="Keluar"
+                title={`Keluar (${authSession.user.email})`}
+              >
+                <LogOut className="w-4 h-4" />
+              </button>
+            )}
           </div>
         </div>
 
@@ -794,6 +864,10 @@ export function App() {
 
       {showSettings && (
         <SettingsModal onClose={() => setShowSettings(false)} onRefresh={loadData} />
+      )}
+
+      {showPasswordRecovery && (
+        <ResetPasswordModal onDone={() => setShowPasswordRecovery(false)} />
       )}
     </div>
   );
