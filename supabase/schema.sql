@@ -61,3 +61,9 @@ create policy "Allow all access to infaq_payments" on public.infaq_payments
 
 create policy "Allow all access to reminder_logs" on public.reminder_logs
   for all using (true) with check (true);
+
+-- Izin akses tabel untuk role anon & authenticated (wajib pada project Supabase terbaru)
+grant usage on schema public to anon, authenticated;
+grant all on table public.students to anon, authenticated;
+grant all on table public.infaq_payments to anon, authenticated;
+grant all on table public.reminder_logs to anon, authenticated;
