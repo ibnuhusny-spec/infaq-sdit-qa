@@ -16,6 +16,7 @@ import {
   LayoutDashboard,
   LogOut,
   MessageCircle,
+  Pencil,
   Plus,
   Search,
   Settings,
@@ -79,6 +80,10 @@ export function App() {
 
   // Modals
   const [payingSummary, setPayingSummary] = useState<StudentMonthSummary | null>(null);
+  const [editingPayment, setEditingPayment] = useState<{
+    student: Student;
+    payment: InfaqPayment;
+  } | null>(null);
   const [remindingSummary, setRemindingSummary] = useState<StudentMonthSummary | null>(null);
   const [receiptData, setReceiptData] = useState<{
     student: Student;
@@ -241,6 +246,18 @@ export function App() {
     if (!confirm('Batalkan / hapus catatan pembayaran ini?')) return;
     await infaqService.deletePayment(paymentId);
     setPayments((prev) => prev.filter((p) => p.id !== paymentId));
+  };
+
+  const handleUpdatePayment = async (paymentInput: Omit<InfaqPayment, 'id'>) => {
+    if (!editingPayment) return;
+    const updated = await infaqService.updatePayment(editingPayment.payment.id, {
+      amount_paid: paymentInput.amount_paid,
+      payment_method: paymentInput.payment_method,
+      payment_date: paymentInput.payment_date,
+      notes: paymentInput.notes,
+    });
+    setPayments((prev) => prev.map((p) => (p.id === updated.id ? updated : p)));
+    setEditingPayment(null);
   };
 
   const handleLogReminder = async (
@@ -812,6 +829,13 @@ export function App() {
 
                       <div className="flex items-center justify-end gap-2 pt-1 border-t border-slate-100">
                         <button
+                          onClick={() => setEditingPayment({ student: st, payment: p })}
+                          className="px-2.5 py-1.5 rounded-lg text-slate-600 hover:bg-slate-100 text-xs font-semibold flex items-center gap-1"
+                        >
+                          <Pencil className="w-3.5 h-3.5" />
+                          <span>Edit</span>
+                        </button>
+                        <button
                           onClick={() => handleDeletePayment(p.id)}
                           className="px-2.5 py-1.5 rounded-lg text-rose-600 hover:bg-rose-50 text-xs font-semibold flex items-center gap-1"
                         >
@@ -892,6 +916,17 @@ export function App() {
           alreadyPaid={payingSummary.totalPaid}
           onClose={() => setPayingSummary(null)}
           onSave={handleSavePayment}
+        />
+      )}
+
+      {editingPayment && (
+        <PaymentModal
+          student={editingPayment.student}
+          billingMonth={editingPayment.payment.billing_month}
+          alreadyPaid={0}
+          editingPayment={editingPayment.payment}
+          onClose={() => setEditingPayment(null)}
+          onSave={handleUpdatePayment}
         />
       )}
 

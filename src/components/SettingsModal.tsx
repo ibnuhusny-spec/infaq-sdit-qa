@@ -1,9 +1,11 @@
 import React, { useState } from 'react';
 import {
+  AlertTriangle,
   CheckCircle2,
   Database,
   RefreshCw,
   ServerOff,
+  Trash2,
   UploadCloud,
   X,
 } from 'lucide-react';
@@ -80,6 +82,59 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ onClose, onRefresh
       text: 'Koneksi Supabase dilepas. Beralih ke Mode Demo Lokal.',
     });
     await onRefresh();
+  };
+
+  const handleResetPayments = async () => {
+    if (
+      !confirm(
+        'Kosongkan seluruh riwayat pembayaran & log pengingat? Data siswa tetap tersimpan aman.'
+      )
+    ) {
+      return;
+    }
+    setBusy(true);
+    setStatusMsg(null);
+    try {
+      await infaqService.resetPaymentsOnly();
+      await onRefresh();
+      setStatusMsg({
+        ok: true,
+        text: 'Seluruh riwayat pembayaran & pengingat berhasil dikosongkan.',
+      });
+    } catch (err) {
+      setStatusMsg({
+        ok: false,
+        text: err instanceof Error ? err.message : 'Gagal mengosongkan pembayaran.',
+      });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleResetAll = async () => {
+    const confirmText = prompt(
+      'PERINGATAN: Ini akan menghapus SEMUA data siswa, pembayaran, dan pengingat!\nKetik KOSONGKAN untuk melanjutkan:'
+    );
+    if (confirmText?.trim().toUpperCase() !== 'KOSONGKAN') {
+      return;
+    }
+    setBusy(true);
+    setStatusMsg(null);
+    try {
+      await infaqService.resetAllData();
+      await onRefresh();
+      setStatusMsg({
+        ok: true,
+        text: 'Seluruh data aplikasi berhasil dikosongkan.',
+      });
+    } catch (err) {
+      setStatusMsg({
+        ok: false,
+        text: err instanceof Error ? err.message : 'Gagal mengosongkan aplikasi.',
+      });
+    } finally {
+      setBusy(false);
+    }
   };
 
   const connected = isSupabaseConfigured();
@@ -198,6 +253,33 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ onClose, onRefresh
               </button>
             </div>
           )}
+
+          <div className="pt-3 border-t border-rose-100 space-y-2">
+            <p className="text-xs font-bold text-rose-700 flex items-center gap-1.5">
+              <AlertTriangle className="w-4 h-4" />
+              <span>Kosongkan / Reset Data</span>
+            </p>
+            <div className="grid grid-cols-1 gap-2">
+              <button
+                type="button"
+                onClick={handleResetPayments}
+                disabled={busy}
+                className="w-full py-2.5 px-4 rounded-xl border border-amber-200 bg-amber-50 hover:bg-amber-100 text-amber-900 font-semibold text-xs flex items-center justify-center gap-2"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+                <span>Kosongkan Riwayat Pembayaran Saja</span>
+              </button>
+              <button
+                type="button"
+                onClick={handleResetAll}
+                disabled={busy}
+                className="w-full py-2.5 px-4 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-800 font-semibold text-xs flex items-center justify-center gap-2"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+                <span>Kosongkan Semua Data (Siswa &amp; Pembayaran)</span>
+              </button>
+            </div>
+          </div>
 
           <div className="bg-slate-50 rounded-xl p-3 text-[11px] text-slate-600 leading-relaxed">
             <p className="font-semibold text-slate-800 mb-1">Panduan Singkat Setup Supabase:</p>

@@ -12,6 +12,7 @@ interface PaymentModalProps {
   student: Student;
   billingMonth: string;
   alreadyPaid: number;
+  editingPayment?: InfaqPayment | null;
   onClose: () => void;
   onSave: (payment: Omit<InfaqPayment, 'id'>) => Promise<void>;
 }
@@ -22,14 +23,23 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
   student,
   billingMonth,
   alreadyPaid,
+  editingPayment,
   onClose,
   onSave,
 }) => {
   const remaining = Math.max(0, student.monthly_infaq - alreadyPaid);
-  const [amount, setAmount] = useState<string>(String(remaining || student.monthly_infaq));
-  const [method, setMethod] = useState<PaymentMethod>('Transfer');
-  const [paymentDate, setPaymentDate] = useState<string>(getTodayIso());
-  const [notes, setNotes] = useState<string>('');
+  const [amount, setAmount] = useState<string>(
+    editingPayment
+      ? String(editingPayment.amount_paid)
+      : String(remaining || student.monthly_infaq)
+  );
+  const [method, setMethod] = useState<PaymentMethod>(
+    (editingPayment?.payment_method as PaymentMethod) || 'Transfer'
+  );
+  const [paymentDate, setPaymentDate] = useState<string>(
+    editingPayment?.payment_date || getTodayIso()
+  );
+  const [notes, setNotes] = useState<string>(editingPayment?.notes || '');
   const [saving, setSaving] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -44,12 +54,12 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
     try {
       await onSave({
         student_id: student.id,
-        billing_month: billingMonth,
+        billing_month: editingPayment?.billing_month || billingMonth,
         amount_paid: numericAmount,
         expected_amount: student.monthly_infaq,
         payment_date: paymentDate,
         payment_method: method,
-        receipt_no: generateReceiptNo(billingMonth),
+        receipt_no: editingPayment?.receipt_no || generateReceiptNo(billingMonth),
         notes: notes.trim(),
       });
     } finally {
@@ -62,7 +72,9 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
       <div className="w-full max-w-md bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl overflow-hidden max-h-[92vh] flex flex-col">
         <div className="flex items-center justify-between px-5 py-4 border-b border-slate-100">
           <div>
-            <h3 className="font-bold text-slate-900 text-base">Catat Pembayaran Infaq</h3>
+            <h3 className="font-bold text-slate-900 text-base">
+              {editingPayment ? 'Edit Pembayaran Infaq' : 'Catat Pembayaran Infaq'}
+            </h3>
             <p className="text-xs text-slate-500">
               {student.name} ({student.class_name}) • {formatMonthLabel(billingMonth)}
             </p>
@@ -188,7 +200,11 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
             disabled={saving}
             className="w-full py-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white font-bold text-sm shadow-lg shadow-emerald-600/25 transition active:scale-[0.98]"
           >
-            {saving ? 'Menyimpan...' : 'Simpan & Buat Kuitansi'}
+            {saving
+              ? 'Menyimpan...'
+              : editingPayment
+              ? 'Simpan Perubahan'
+              : 'Simpan & Buat Kuitansi'}
           </button>
         </form>
       </div>

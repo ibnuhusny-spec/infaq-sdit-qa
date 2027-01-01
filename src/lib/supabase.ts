@@ -228,6 +228,72 @@ export const infaqService = {
     if (error) throw new Error(error.message);
   },
 
+  async updatePayment(
+    id: string,
+    updates: Partial<Pick<InfaqPayment, 'amount_paid' | 'payment_method' | 'payment_date' | 'notes'>>
+  ): Promise<InfaqPayment> {
+    const client = getSupabaseClient();
+    if (!client) {
+      const list = readLocal<InfaqPayment[]>(LS_PAYMENTS, createDemoPayments());
+      let updatedItem: InfaqPayment | null = null;
+      const next = list.map((p) => {
+        if (p.id === id) {
+          updatedItem = { ...p, ...updates };
+          return updatedItem;
+        }
+        return p;
+      });
+      writeLocal(LS_PAYMENTS, next);
+      if (!updatedItem) throw new Error('Transaksi tidak ditemukan.');
+      return updatedItem;
+    }
+
+    const { data, error } = await client
+      .from('infaq_payments')
+      .update(updates)
+      .eq('id', id)
+      .select()
+      .single();
+    if (error) throw new Error(error.message);
+    return data as InfaqPayment;
+  },
+
+  async resetPaymentsOnly(): Promise<void> {
+    const client = getSupabaseClient();
+    if (!client) {
+      writeLocal<InfaqPayment[]>(LS_PAYMENTS, []);
+      writeLocal<ReminderLog[]>(LS_REMINDERS, []);
+      return;
+    }
+    const { error: err1 } = await client
+      .from('infaq_payments')
+      .delete()
+      .neq('id', '00000000-0000-0000-0000-000000000000');
+    if (err1) throw new Error(err1.message);
+
+    const { error: err2 } = await client
+      .from('reminder_logs')
+      .delete()
+      .neq('id', '00000000-0000-0000-0000-000000000000');
+    if (err2) throw new Error(err2.message);
+  },
+
+  async resetAllData(): Promise<void> {
+    const client = getSupabaseClient();
+    if (!client) {
+      writeLocal<Student[]>(LS_STUDENTS, []);
+      writeLocal<InfaqPayment[]>(LS_PAYMENTS, []);
+      writeLocal<ReminderLog[]>(LS_REMINDERS, []);
+      return;
+    }
+    await infaqService.resetPaymentsOnly();
+    const { error } = await client
+      .from('students')
+      .delete()
+      .neq('id', '00000000-0000-0000-0000-000000000000');
+    if (error) throw new Error(error.message);
+  },
+
   async logReminder(entry: Omit<ReminderLog, 'id' | 'sent_at'>): Promise<ReminderLog> {
     const client = getSupabaseClient();
     if (!client) {
