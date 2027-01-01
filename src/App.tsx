@@ -53,6 +53,7 @@ import { ImportExcelModal } from './components/ImportExcelModal';
 import { SchoolLogo } from './components/SchoolLogo';
 import { AuthScreen } from './components/AuthScreen';
 import { ResetPasswordModal } from './components/ResetPasswordModal';
+import { PamphletModal } from './components/PamphletModal';
 
 type TabKey = 'beranda' | 'kontrol' | 'siswa' | 'riwayat';
 type StatusFilter = 'all' | PaymentStatus;
@@ -92,6 +93,7 @@ export function App() {
   } | null>(null);
   const [editingStudent, setEditingStudent] = useState<Student | null | undefined>(undefined);
   const [showImportExcel, setShowImportExcel] = useState(false);
+  const [showPamphlet, setShowPamphlet] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
 
   // Auth state
@@ -448,6 +450,7 @@ export function App() {
             }}
             onDownloadPdf={handleDownloadAllPdf}
             onDownloadExcel={handleDownloadAllExcel}
+            onOpenPamphlet={() => setShowPamphlet(true)}
           />
         )}
 
@@ -962,6 +965,13 @@ export function App() {
         <ImportExcelModal
           onClose={() => setShowImportExcel(false)}
           onImport={handleBulkImport}
+        />
+      )}
+
+      {showPamphlet && (
+        <PamphletModal
+          billingMonth={billingMonth}
+          onClose={() => setShowPamphlet(false)}
         />
       )}
 

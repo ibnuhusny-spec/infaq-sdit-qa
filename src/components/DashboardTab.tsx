@@ -8,6 +8,7 @@ import {
   Clock,
   FileSpreadsheet,
   FileText,
+  Image as ImageIcon,
   TrendingUp,
   Upload,
   Wallet,
@@ -25,6 +26,7 @@ interface DashboardTabProps {
   onOpenImportExcel: () => void;
   onDownloadPdf: () => void;
   onDownloadExcel: () => void;
+  onOpenPamphlet: () => void;
 }
 
 function getPreviousMonths(baseMonth: string, count: number): string[] {
@@ -52,6 +54,7 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
   onOpenImportExcel,
   onDownloadPdf,
   onDownloadExcel,
+  onOpenPamphlet,
 }) => {
   const todayIso = getTodayIso();
 
@@ -248,6 +251,14 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
           >
             <Upload className="w-4 h-4 text-sky-600" />
             <span>Impor Excel Siswa</span>
+          </button>
+
+          <button
+            onClick={onOpenPamphlet}
+            className="col-span-2 p-3 rounded-2xl bg-gradient-to-r from-indigo-600 to-violet-600 hover:opacity-95 text-white text-xs font-bold flex items-center justify-center gap-2 shadow-sm transition active:scale-[0.98]"
+          >
+            <ImageIcon className="w-4 h-4" />
+            <span>Buat Pamflet Imbauan Umum (PNG untuk Grup WA)</span>
           </button>
         </div>
       </section>
