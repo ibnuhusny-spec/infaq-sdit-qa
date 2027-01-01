@@ -5,15 +5,14 @@ import {
   CheckCircle2,
   Eye,
   EyeOff,
-  KeyRound,
   Lock,
   Mail,
-  User,
+  ShieldCheck,
 } from 'lucide-react';
 import { getSupabaseClient } from '../lib/supabase';
 import { SchoolLogo } from './SchoolLogo';
 
-type AuthMode = 'login' | 'register' | 'forgot';
+type AuthMode = 'login' | 'forgot';
 
 interface AuthScreenProps {
   onSuccess?: () => void;
@@ -21,10 +20,8 @@ interface AuthScreenProps {
 
 export const AuthScreen: React.FC<AuthScreenProps> = ({ onSuccess }) => {
   const [mode, setMode] = useState<AuthMode>('login');
-  const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -56,30 +53,6 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onSuccess }) => {
         });
         if (error) throw error;
         onSuccess?.();
-      } else if (mode === 'register') {
-        if (password.length < 6) {
-          throw new Error('Password minimal 6 karakter.');
-        }
-        if (password !== confirmPassword) {
-          throw new Error('Konfirmasi password tidak cocok.');
-        }
-        const { data, error } = await client.auth.signUp({
-          email: email.trim(),
-          password,
-          options: {
-            data: { full_name: fullName.trim() || 'Admin Bendahara' },
-            emailRedirectTo: window.location.origin,
-          },
-        });
-        if (error) throw error;
-        if (data.session) {
-          onSuccess?.();
-        } else {
-          setInfoMsg(
-            'Pendaftaran berhasil! Silakan cek inbox atau folder spam email Anda untuk verifikasi sebelum masuk.'
-          );
-          setMode('login');
-        }
       } else if (mode === 'forgot') {
         const { error } = await client.auth.resetPasswordForEmail(email.trim(), {
           redirectTo: window.location.origin,
@@ -121,34 +94,6 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onSuccess }) => {
           </div>
         </div>
 
-        {/* Mode Tabs (Login / Daftar) */}
-        {mode !== 'forgot' && (
-          <div className="grid grid-cols-2 border-b border-slate-100 bg-slate-50/70 p-1.5 gap-1.5">
-            <button
-              type="button"
-              onClick={() => switchMode('login')}
-              className={`py-2.5 rounded-2xl text-xs font-bold transition ${
-                mode === 'login'
-                  ? 'bg-white text-emerald-700 shadow-xs'
-                  : 'text-slate-500 hover:text-slate-700'
-              }`}
-            >
-              Masuk Admin
-            </button>
-            <button
-              type="button"
-              onClick={() => switchMode('register')}
-              className={`py-2.5 rounded-2xl text-xs font-bold transition ${
-                mode === 'register'
-                  ? 'bg-white text-emerald-700 shadow-xs'
-                  : 'text-slate-500 hover:text-slate-700'
-              }`}
-            >
-              Daftar Akun Baru
-            </button>
-          </div>
-        )}
-
         <form onSubmit={handleSubmit} className="p-6 space-y-4">
           {mode === 'forgot' && (
             <button
@@ -163,15 +108,12 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onSuccess }) => {
 
           <div>
             <h2 className="text-base font-bold text-slate-900">
-              {mode === 'login' && 'Assalāmu’alaikum, Silakan Masuk'}
-              {mode === 'register' && 'Daftar Admin Bendahara'}
-              {mode === 'forgot' && 'Lupa Password Admin'}
+              {mode === 'login' ? "Assalāmu'alaikum, Silakan Masuk" : 'Lupa Password Admin'}
             </h2>
             <p className="text-xs text-slate-500 mt-0.5">
-              {mode === 'login' && 'Gunakan email aktif yang terdaftar untuk mengelola data infaq.'}
-              {mode === 'register' && 'Gunakan email aktif untuk verifikasi dan pemulihan password.'}
-              {mode === 'forgot' &&
-                'Masukkan email terdaftar Anda, kami akan mengirimkan link reset password.'}
+              {mode === 'login'
+                ? 'Masuk menggunakan email resmi Admin/Bendahara yang terdaftar.'
+                : 'Masukkan email terdaftar Anda, kami akan mengirimkan link reset password.'}
             </p>
           </div>
 
@@ -189,28 +131,9 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onSuccess }) => {
             </div>
           )}
 
-          {mode === 'register' && (
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">
-                Nama Lengkap Admin
-              </label>
-              <div className="relative">
-                <User className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-                <input
-                  type="text"
-                  value={fullName}
-                  onChange={(e) => setFullName(e.target.value)}
-                  placeholder="Contoh: Ustadzah Fatimah (Bendahara)"
-                  className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 outline-none text-sm"
-                  required
-                />
-              </div>
-            </div>
-          )}
-
           <div>
             <label className="block text-xs font-semibold text-slate-700 mb-1">
-              Email Aktif
+              Email Admin
             </label>
             <div className="relative">
               <Mail className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
@@ -225,19 +148,17 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onSuccess }) => {
             </div>
           </div>
 
-          {mode !== 'forgot' && (
+          {mode === 'login' && (
             <div>
               <div className="flex items-center justify-between mb-1">
                 <label className="text-xs font-semibold text-slate-700">Password</label>
-                {mode === 'login' && (
-                  <button
-                    type="button"
-                    onClick={() => switchMode('forgot')}
-                    className="text-[11px] font-semibold text-emerald-700 hover:text-emerald-800"
-                  >
-                    Lupa Password?
-                  </button>
-                )}
+                <button
+                  type="button"
+                  onClick={() => switchMode('forgot')}
+                  className="text-[11px] font-semibold text-emerald-700 hover:text-emerald-800"
+                >
+                  Lupa Password?
+                </button>
               </div>
               <div className="relative">
                 <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
@@ -245,7 +166,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onSuccess }) => {
                   type={showPassword ? 'text' : 'password'}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  placeholder="Minimal 6 karakter"
+                  placeholder="Masukkan password"
                   className="w-full pl-10 pr-10 py-2.5 rounded-xl border border-slate-200 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 outline-none text-sm"
                   required
                 />
@@ -261,25 +182,6 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onSuccess }) => {
             </div>
           )}
 
-          {mode === 'register' && (
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">
-                Ulangi Password
-              </label>
-              <div className="relative">
-                <KeyRound className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-                <input
-                  type={showPassword ? 'text' : 'password'}
-                  value={confirmPassword}
-                  onChange={(e) => setConfirmPassword(e.target.value)}
-                  placeholder="Ketik ulang password"
-                  className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 outline-none text-sm"
-                  required
-                />
-              </div>
-            </div>
-          )}
-
           <button
             type="submit"
             disabled={loading}
@@ -289,10 +191,13 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onSuccess }) => {
               ? 'Memproses...'
               : mode === 'login'
               ? 'Masuk ke Aplikasi'
-              : mode === 'register'
-              ? 'Daftar Sekarang'
               : 'Kirim Link Reset Password'}
           </button>
+
+          <div className="pt-2 border-t border-slate-100 flex items-center justify-center gap-1.5 text-[11px] text-slate-500 text-center">
+            <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+            <span>Pendaftaran publik ditutup demi keamanan data sekolah.</span>
+          </div>
         </form>
       </div>
     </div>
