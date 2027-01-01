@@ -12,6 +12,7 @@ import {
   FileSpreadsheet,
   FileText,
   History,
+  Home,
   LayoutDashboard,
   LogOut,
   MessageCircle,
@@ -40,6 +41,8 @@ import {
   infaqService,
   isSupabaseConfigured,
 } from './lib/supabase';
+import { exportReportExcel, exportReportPdf } from './lib/reports';
+import { DashboardTab } from './components/DashboardTab';
 import { PaymentModal } from './components/PaymentModal';
 import { ReceiptModal } from './components/ReceiptModal';
 import { ReminderModal } from './components/ReminderModal';
@@ -50,7 +53,7 @@ import { SchoolLogo } from './components/SchoolLogo';
 import { AuthScreen } from './components/AuthScreen';
 import { ResetPasswordModal } from './components/ResetPasswordModal';
 
-type TabKey = 'kontrol' | 'siswa' | 'riwayat';
+type TabKey = 'beranda' | 'kontrol' | 'siswa' | 'riwayat';
 type StatusFilter = 'all' | PaymentStatus;
 
 function shiftMonth(billingMonth: string, delta: number): string {
@@ -60,7 +63,7 @@ function shiftMonth(billingMonth: string, delta: number): string {
 }
 
 export function App() {
-  const [activeTab, setActiveTab] = useState<TabKey>('kontrol');
+  const [activeTab, setActiveTab] = useState<TabKey>('beranda');
   const [billingMonth, setBillingMonth] = useState<string>(getCurrentBillingMonth());
   const [students, setStudents] = useState<Student[]>([]);
   const [payments, setPayments] = useState<InfaqPayment[]>([]);
@@ -275,37 +278,33 @@ export function App() {
     setStudents((prev) => [...prev, ...inserted]);
   };
 
-  const handleExportCsv = () => {
-    const header = [
-      'Nama Siswa',
-      'Kelas',
-      'Wali Murid',
-      'No WA',
-      'Kategori',
-      'Tarif Infaq',
-      'Sudah Dibayar',
-      'Sisa',
-      'Status',
-    ];
-    const rows = summaries.map((s) => [
-      `"${s.student.name}"`,
-      `"${s.student.class_name}"`,
-      `"${s.student.parent_name}"`,
-      `"${s.student.parent_wa}"`,
-      `"${s.student.infaq_category}"`,
-      s.student.monthly_infaq,
-      s.totalPaid,
-      s.remaining,
-      s.status.toUpperCase(),
-    ]);
-    const csv = [header.join(','), ...rows.map((r) => r.join(','))].join('\n');
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `Rekap-Infaq-SDIT-Qurratu-Ayun-${billingMonth}.csv`;
-    a.click();
-    URL.revokeObjectURL(url);
+  const activeFilterLabel = useMemo(() => {
+    const statusText =
+      statusFilter === 'all'
+        ? 'Semua Status'
+        : statusFilter === 'lunas'
+        ? 'Lunas'
+        : statusFilter === 'cicilan'
+        ? 'Cicilan'
+        : 'Belum Lunas';
+    const classText = classFilter === 'ALL' ? 'Semua Kelas' : `Kelas ${classFilter}`;
+    return `${statusText} • ${classText}`;
+  }, [statusFilter, classFilter]);
+
+  const handleDownloadFilteredPdf = async () => {
+    await exportReportPdf(filteredSummaries, billingMonth, activeFilterLabel);
+  };
+
+  const handleDownloadFilteredExcel = () => {
+    exportReportExcel(filteredSummaries, billingMonth, activeFilterLabel);
+  };
+
+  const handleDownloadAllPdf = async () => {
+    await exportReportPdf(summaries, billingMonth, 'Semua Status • Semua Kelas');
+  };
+
+  const handleDownloadAllExcel = () => {
+    exportReportExcel(summaries, billingMonth, 'Semua Status • Semua Kelas');
   };
 
   const handleLogout = async () => {
@@ -415,6 +414,26 @@ export function App() {
           </div>
         )}
 
+        {activeTab === 'beranda' && (
+          <DashboardTab
+            billingMonth={billingMonth}
+            students={students}
+            payments={payments}
+            summaries={summaries}
+            onGoToBelumLunas={() => {
+              setStatusFilter('belum');
+              setActiveTab('kontrol');
+            }}
+            onGoToKontrol={() => setActiveTab('kontrol')}
+            onOpenImportExcel={() => {
+              setActiveTab('siswa');
+              setShowImportExcel(true);
+            }}
+            onDownloadPdf={handleDownloadAllPdf}
+            onDownloadExcel={handleDownloadAllExcel}
+          />
+        )}
+
         {activeTab === 'kontrol' && (
           <>
             {/* Ringkasan Keuangan Bulan Ini */}
@@ -515,6 +534,36 @@ export function App() {
                     {label}
                   </button>
                 ))}
+              </div>
+
+              {/* Download Laporan Sesuai Filter */}
+              <div className="bg-white rounded-2xl p-2.5 border border-slate-200/80 flex items-center justify-between gap-2">
+                <div className="min-w-0">
+                  <p className="text-[10px] text-slate-500 font-medium">Unduh Laporan Sesuai Filter:</p>
+                  <p className="text-[11px] font-bold text-slate-800 truncate">
+                    {activeFilterLabel} ({filteredSummaries.length} siswa)
+                  </p>
+                </div>
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <button
+                    onClick={handleDownloadFilteredPdf}
+                    disabled={filteredSummaries.length === 0}
+                    className="px-2.5 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 text-[11px] font-bold flex items-center gap-1 disabled:opacity-40"
+                    title="Unduh PDF sesuai filter"
+                  >
+                    <FileText className="w-3.5 h-3.5" />
+                    <span>PDF</span>
+                  </button>
+                  <button
+                    onClick={handleDownloadFilteredExcel}
+                    disabled={filteredSummaries.length === 0}
+                    className="px-2.5 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-700 text-[11px] font-bold flex items-center gap-1 disabled:opacity-40"
+                    title="Unduh Excel sesuai filter"
+                  >
+                    <FileSpreadsheet className="w-3.5 h-3.5" />
+                    <span>Excel</span>
+                  </button>
+                </div>
               </div>
             </section>
 
@@ -708,13 +757,22 @@ export function App() {
                   {monthPayments.length} transaksi tercatat
                 </p>
               </div>
-              <button
-                onClick={handleExportCsv}
-                className="px-3 py-2 rounded-xl border border-emerald-200 bg-emerald-50 text-emerald-800 text-xs font-bold flex items-center gap-1.5"
-              >
-                <Download className="w-3.5 h-3.5" />
-                <span>Ekspor CSV</span>
-              </button>
+              <div className="flex items-center gap-1.5">
+                <button
+                  onClick={handleDownloadAllPdf}
+                  className="px-2.5 py-2 rounded-xl border border-rose-200 bg-rose-50 text-rose-700 text-xs font-bold flex items-center gap-1"
+                >
+                  <FileText className="w-3.5 h-3.5" />
+                  <span>PDF</span>
+                </button>
+                <button
+                  onClick={handleDownloadAllExcel}
+                  className="px-2.5 py-2 rounded-xl border border-emerald-200 bg-emerald-50 text-emerald-800 text-xs font-bold flex items-center gap-1"
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  <span>Excel</span>
+                </button>
+              </div>
             </div>
 
             {monthPayments.length === 0 ? (
@@ -784,7 +842,17 @@ export function App() {
       </main>
 
       {/* Bottom Navigation Bar (Thumb-friendly) */}
-      <nav className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-lg bg-white/95 backdrop-blur-md border-t border-slate-200 px-6 py-2 flex items-center justify-around z-30">
+      <nav className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-lg bg-white/95 backdrop-blur-md border-t border-slate-200 px-3 py-2 flex items-center justify-around z-30">
+        <button
+          onClick={() => setActiveTab('beranda')}
+          className={`flex flex-col items-center gap-1 py-1 px-3 rounded-xl transition ${
+            activeTab === 'beranda' ? 'text-emerald-700 font-bold' : 'text-slate-400'
+          }`}
+        >
+          <Home className="w-5 h-5" />
+          <span className="text-[11px]">Beranda</span>
+        </button>
+
         <button
           onClick={() => setActiveTab('kontrol')}
           className={`flex flex-col items-center gap-1 py-1 px-3 rounded-xl transition ${
